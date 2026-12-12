@@ -1,6 +1,7 @@
 import * as ort from "onnxruntime-web/wasm";
 import {Engine} from "./engine/engine.js";
 import {dur, layout, FPS} from "./engine/curve.js";
+import {OPS, clampF, clampL, effUnits, loudness, vibrato, wavBytes as toWav} from "./engine/score.js";
 import {Knob, Slider, Switch, button, latch, windowGlass, fit, brandPlate} from "./panel.js";
 import "./style.css";
 
@@ -50,9 +51,8 @@ let modelReady = false, level = 0;
 
 const clone = us => JSON.parse(JSON.stringify(us));
 const push = () => { hist.push(clone(units)); if (hist.length > 200) hist.shift(); fut.length = 0; };
-const clampF = v => Math.max(-14, Math.min(22, v)), clampL = v => Math.max(-65, Math.min(0, v));
-/** 旋钮的“音高 / 速度”不改动原始数据，只在显示和发声时叠加上去 */
-const eff = () => units.map(u => ({ph: u.ph, n: u.n / speed, f0: u.f0.map(v => v + shift), ld: u.ld}));
+/** 旋钮的“音高 / 速度”不改动原始数据，只在显示和发声时叠加上去（engine/score.js） */
+const eff = () => effUnits(units, {shift, speed});
 const hzName = s => Math.round(440 * 2 ** (s / 12));
 
 // ---------- 面板：底图 + 两块显示窗 ----------
@@ -64,17 +64,7 @@ stripGlass.classList.add("strip");
 stripGlass.innerHTML = '<canvas id="strip"></canvas>';
 
 /** 颤音：在逐帧音高上叠一个 5.5 Hz 的正弦，开头 0.08 秒后渐入（屏幕上也看得到） */
-function fxFrames(us) {
-  const fr = eng.frames(us);
-  if (vib > 0) {
-    for (let i = 0; i < fr.T; i++) {
-      const t = i / FPS, env = Math.max(0, Math.min(1, (t - 0.08) / 0.15));
-      fr.semi[i] += vib * env * Math.sin(2 * Math.PI * 5.5 * t);
-      fr.f0[i] = 440 * 2 ** (fr.semi[i] / 12);
-    }
-  }
-  return fr;
-}
+const fxFrames = us => vibrato(eng.frames(us), vib);
 
 // ---------- 液晶屏 ----------
 const cv = $("lcd"), g = cv.getContext("2d");
@@ -288,31 +278,13 @@ cv.addEventListener("pointerup", endDrag);
 cv.addEventListener("pointercancel", endDrag);
 
 // ---------- 单个音 / 整体的操作 ----------
-const ramp = (u, amt) => META.f0_pts.forEach((q, j) => u.f0[j] = clampF(u.f0[j] + amt * (q - META.f0_pts[0]) / (META.f0_pts.at(-1) - META.f0_pts[0])));
-const OPS = {
-  longer: () => units[sel].n = Math.min(200, Math.round(dur(units[sel]) * 1.4)),
-  shorter: () => units[sel].n = Math.max(2, Math.round(dur(units[sel]) * 0.7)),
-  stress: () => { const u = units[sel]; u.f0 = u.f0.map(v => clampF(v + 2)); u.ld = u.ld.map(v => clampL(v + 4)); },
-  soft: () => { const u = units[sel]; u.f0 = u.f0.map(v => clampF(v - 1.5)); u.ld = u.ld.map(v => clampL(v - 4)); },
-  rise: () => ramp(units[sel], 5),
-  fall: () => ramp(units[sel], -5),
-  del: () => { if (units.length > 1) { units.splice(sel, 1); sel = Math.min(sel, units.length - 1); } },
-  restore: () => { if (base[sel] && base[sel].ph === units[sel].ph) units[sel] = clone(base[sel]); },
-  addjin: () => {
-    let j = -1;
-    for (let k = units.length - 2; k >= 0; k--) if (units[k].ph === "j" && units[k + 1].ph === "in") { j = k; break; }
-    const pair = j >= 0 ? clone(units.slice(j, j + 2)) : [
-      {ph: "j", n: 15, f0: [6, 6, 6, 6], ld: [-35, -30, -20]}, {ph: "in", n: 16, f0: [6, 6, 6, 5], ld: [-20, -22, -26]}];
-    units.push(...pair); sel = units.length - 1;
-  },
-  toggleo: () => {
-    if (units[0].ph === "o") { if (units.length > 1) { units.shift(); sel = Math.max(0, sel - 1); } }
-    else { const f = units[0].f0[0]; units.unshift({ph: "o", n: 23, f0: [f - 2, f - 1, f, f], ld: [-24, -18, -20]}); sel = 0; }
-  },
-};
+// 每个操作在 engine/score.js 里（小屋、DSH 插件也用），这里只管撤销、选中哪个音和 restore
 function op(name) {
   if (!units.length) return;
-  push(); OPS[name](); refit(); draw(); changed();
+  push();
+  if (name === "restore") { if (base[sel] && base[sel].ph === units[sel].ph) units[sel] = clone(base[sel]); }
+  else sel = OPS[name](units, sel, META);
+  refit(); draw(); changed();
 }
 function undo() { if (hist.length) { fut.push(clone(units)); units = hist.pop(); sel = Math.min(sel, units.length - 1); refit(); draw(); changed(); } }
 function redo() { if (fut.length) { hist.push(clone(units)); units = fut.pop(); sel = Math.min(sel, units.length - 1); refit(); draw(); changed(); } }
@@ -345,14 +317,7 @@ async function changed(force) {
   const w = await render();
   if (w && (autoSw.value || force === "play")) play(w);
 }
-function out(w) {
-  const k = 10 ** (volDb / 20), y = new Float32Array(w.length);
-  for (let i = 0; i < w.length; i++) {
-    const v = w[i] * k, a = Math.abs(v);
-    y[i] = a <= 0.8 ? v : Math.sign(v) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2));
-  }
-  return y;
-}
+const out = w => loudness(w, volDb);
 let analyser = null, vuBuf = null;
 function play(raw) {
   if (!raw) return;
@@ -389,15 +354,7 @@ function stopPlay() {
   try { s.stop(); } catch (e) {}
   level = 0; draw(); drawStrip();
 }
-function wavBytes(w) {
-  const lw = out(w), n = lw.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), SR = META.sr;
-  const s = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  s(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true);
-  v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, lw[i])) * 32767, true);
-  return new Uint8Array(buf);
-}
+const wavBytes = w => toWav(out(w), META.sr);
 async function exportWav() {
   if (!lastWav) return;
   const bytes = wavBytes(lastWav), name = `jinjin_${Date.now()}.wav`;

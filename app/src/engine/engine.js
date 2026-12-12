@@ -2,15 +2,17 @@
 // ort 由调用方传入（浏览器里用 onnxruntime-web，测试时在 Node 里也用它）。
 import {frames} from "./curve.js";
 import {frameInputs, rng, synth} from "./dsp.js";
+import {effUnits, loudness, vibrato} from "./score.js";
 
 export class Engine {
-  static async load(ort, base, fetchBytes) {
+  /** opts.perform = false：只要发声器，不加载表演模型（只播放别处编好的谱子时用，generate 不能用） */
+  static async load(ort, base, fetchBytes, opts = {}) {
     const get = fetchBytes || (async p => new Uint8Array(await (await fetch(base + p)).arrayBuffer()));
     const e = new Engine();
     e.ort = ort;
     e.meta = JSON.parse(new TextDecoder().decode(await get("meta.json")));
     const opt = {executionProviders: ["wasm"]};
-    e.dec = await ort.InferenceSession.create(await get("perform_dec.onnx"), opt);
+    e.dec = opts.perform === false ? null : await ort.InferenceSession.create(await get("perform_dec.onnx"), opt);
     e.ren = await ort.InferenceSession.create(await get("renderer.onnx"), opt);
     return e;
   }
@@ -64,6 +66,17 @@ export class Engine {
   }
 
   frames(units) { return frames(units, this.meta); }
+
+  /** 谱子（score.js）→ 逐帧曲线：叠上整体的音高、速度、颤音 */
+  scoreFrames(score) {
+    return vibrato(this.frames(effUnits(score.units, score)), score.vib);
+  }
+
+  /** 谱子 → 调好音量的 24 kHz 波形。同一份谱子（连同 seed）在哪台机器上唱出来都一样 */
+  async sing(score) {
+    const raw = await this.render(this.scoreFrames(score), {seed: score.seed, breath: score.breath, reverb: score.reverb});
+    return loudness(raw, score.vol);
+  }
 
   /** 逐帧曲线 → 24 kHz 波形 */
   async render(fr, opts = {}) {
