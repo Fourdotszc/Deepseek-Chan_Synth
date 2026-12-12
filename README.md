@@ -3,6 +3,7 @@
 一台专门合成“哦鲸鲸”叫声的拟物小合成器。拧情绪旋钮、点“生成”，**表演模型**决定这一声怎么叫，**DDSP 发声器**把它唱出来；不满意就直接在屏幕上拖曲线、拧旋钮改。全部在本地运行，不需要 Python、不联网。
 
 A tiny skeuomorphic synth that makes one sound — "oh-jing-jing". A performance model (a small conditional VAE) decides *how* to call, a DDSP vocoder sings it. Runs fully offline in a Tauri app; the models run as ONNX in the webview.
+Code is MIT; the bundled model weights and the sounds they make are **non-commercial only** (trained on clips from AI-generated videos of an open, non-commercial community character — see below).
 
 ![鲸鲸合成器](docs/screenshot.png)
 
@@ -114,7 +115,8 @@ fonts-src/      界面字体的原始文件（OFL）
 ## 版权与致谢
 
 - **代码**：[MIT](LICENSE)。
-- **模型权重和它生成的声音**：训练数据来自 B 站 UP 主“大肥鱼”相关视频中的叫声片段，声音版权归原主人所有。模型和生成的声音仅供非商业的二次创作和学习使用；如有异议请提 issue，会尽快处理或删除。训练用的录音本身不在仓库里，也不会发布。
-- **外框上的角色线稿**：二创社区里流传的 AI 生成图。
+- **训练数据来源**：训练用的叫声片段，截取自 B 站多位 UP 主以“大肥鱼”（鲸鱼 AI 娘）为主角发布的视频。这些视频本身是 AI 生成的作品；“大肥鱼”这一 AI 娘形象是社区开源形象，**禁止商用**。训练用的录音本身不在仓库里，也不会发布。
+- **模型权重和它生成的声音**（`app/public/models/` 及用它合成的任何音频）：由上述素材训练得到，沿用原形象的授权，**仅限非商业用途**（二次创作、学习研究）。形象和声音的相关权利归原作者所有；如有异议请提 issue，会尽快处理或删除。
+- **外框上的角色线稿**：二创社区里流传的“大肥鱼”AI 生成图，同样仅限非商业使用。
 - **字体**：得意黑（atelierAnchor）、Orbitron（The League of Moveable Type）、Share Tech Mono（Carrois Type Design），均为 SIL Open Font License 1.1，见 `fonts-src/OFL.txt`。
 - 依赖：[Tauri](https://tauri.app/)、[Vite](https://vitejs.dev/)、[onnxruntime-web](https://onnxruntime.ai/)；DDSP 思路来自 Engel et al., *DDSP: Differentiable Digital Signal Processing* (ICLR 2020)。
