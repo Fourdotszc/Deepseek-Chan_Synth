@@ -1,0 +1,53 @@
+{
+  "name": "dsh-jingjing",
+  "version": "0.1.0",
+  "description": "DSH 插件：让 agent 发出「哦鲸鲸」的叫声。表演模型 + DDSP 发声器在本机合成，不联网。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "synth",
+    "voice"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./voice": "./lib/voice.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "vendor",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "prepack": "node scripts/vendor.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "node": ">=20.18",
+      "profiles": [
+        "web",
+        "desktop",
+        "headless"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  }
+}

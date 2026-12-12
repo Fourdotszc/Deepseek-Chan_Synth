@@ -23,3 +23,6 @@ blender/_frames/
 .claude/
 
 # 注意：app/public/models/（导出的 ONNX 模型 + meta.json）会进仓库，桌面程序直接用
+
+# DSH 插件发布时拷进去的引擎和模型（scripts/vendor.mjs）
+dsh-plugin/vendor/

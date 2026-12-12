@@ -59,6 +59,27 @@ npm run dev              # 只在浏览器里跑界面：http://localhost:5190
 
 仓库里已经带了训练好的模型（`app/public/models/`），直接就能运行。
 
+## 在别的程序里用
+
+一声叫声可以写成一份很小的「谱子」（`app/src/engine/score.js`）：每个音的时长、4 个音高点、3 个响度点，加上整体的音高、速度、颤音、气声、混响、音量和噪声的随机种子，一共几百字节。同一份谱子在哪台机器上唱出来都一样，所以可以只把谱子发出去，让对面用自己那份发声器合成。
+
+- **Node**：`dsh-plugin/lib/voice.js` 不依赖别的东西，`compose()` 编一声，`wav()` 得到 wav 文件的字节，`describe()` 用文字说这一声听起来什么样（给听不到声音的语言模型看）。
+
+  ```js
+  import {loadVoice} from "./dsh-plugin/lib/voice.js";
+  const voice = await loadVoice();
+  const {score} = await voice.compose({mood: "撒娇", edits: ["上扬"]});
+  await writeFile("call.wav", await voice.wav(score));
+  ```
+
+- **网页**：只播放别处编好的谱子时，用 `Engine.load(ort, base, null, {perform: false})` 只加载发声器（3 MB），再 `engine.sing(score)`；网络上收到的谱子先过一遍 `cleanScore()`。
+- **DSH（DeepSeek Harness）插件**（[说明](dsh-plugin/README.md)）：`dsh-plugin/` 给 DSH 里的 agent 一个 `jingjing_call` 工具，选情绪就能叫一声。
+
+```bash
+cd app && node test/sing.mjs 撒娇 out.wav      # 在 Node 里编一声存成 wav，并核对谱子发出去再唱是否一样
+cd dsh-plugin && npm install && npm test       # 每种情绪编一声
+```
+
 ## 用自己的声音训练
 
 训练数据和中间文件都放在仓库根目录的 `voice_data/`（不进 git）。
@@ -112,7 +133,8 @@ app/            桌面程序（Tauri 2 + Vite + 原生 JS）
   src/engine/   合成引擎：曲线插值、DDSP 信号处理、ONNX 推理
   src/          面板（panel.js）、屏幕和交互（main.js）
   public/       模型（models/）和面板贴图（skin/）
-  test/         verify.mjs：JS 与 PyTorch 的核对
+  test/         verify.mjs：JS 与 PyTorch 的核对；sing.mjs：在 Node 里编一声
+dsh-plugin/     Node 接口（lib/voice.js）和 DSH 插件（lib/index.js）
 python/         标注工具、训练脚本、ONNX 导出
 blender/        面板贴图的建模渲染脚本
 fonts-src/      界面字体的原始文件（OFL）

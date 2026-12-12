@@ -1,0 +1,9 @@
+# dsh-jingjing —— DSH bundle patch
+# 装好后自动挂载：给 agent 一个 jingjing_call 工具（发出「哦鲸鲸」的叫声）。
+# `name:` 必须跟包名一样。
+- insert:
+    - id: jingjing
+      name: dsh-jingjing
+      config:
+        enabled: true
+        play: true

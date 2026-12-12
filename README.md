@@ -75,6 +75,27 @@ npm run dev              # UI only, in a browser: http://localhost:5190
 
 The trained models are already in the repo (`app/public/models/`), so it runs right away.
 
+## Use it from other programs
+
+A call can be written down as a small "score" (`app/src/engine/score.js`): each note's length, 4 pitch points and 3 loudness points, plus the overall pitch, speed, vibrato, breath, reverb, volume and the noise seed. That is a few hundred bytes. The same score sounds the same on every machine, so you can send only the score and let the other side synthesize it with its own copy of the vocoder.
+
+- **Node**: `dsh-plugin/lib/voice.js` has no other dependencies. `compose()` writes a call, `wav()` returns the bytes of a wav file, and `describe()` says in words what the call sounds like (for language models, which cannot hear it).
+
+  ```js
+  import {loadVoice} from "./dsh-plugin/lib/voice.js";
+  const voice = await loadVoice();
+  const {score} = await voice.compose({mood: voice.moods[0]});   // moods and edits have Chinese names: see dsh-plugin/README.md
+  await writeFile("call.wav", await voice.wav(score));
+  ```
+
+- **Web page**: to only play scores written elsewhere, load just the vocoder (3 MB) with `Engine.load(ort, base, null, {perform: false})` and call `engine.sing(score)`. Pass a score that came over the network through `cleanScore()` first.
+- **DSH (DeepSeek Harness) plugin** ([dsh-plugin/README.md](dsh-plugin/README.md)): `dsh-plugin/` gives agents in DSH a `jingjing_call` tool that makes a call for a chosen mood.
+
+```bash
+cd app && node test/sing.mjs "" out.wav        # write one call to a wav in Node ("" = the default mood), and check that a score sings the same after being sent
+cd dsh-plugin && npm install && npm test       # one call per mood
+```
+
 ## Train on your own voice
 
 Training data and intermediate files go in `voice_data/` at the repo root. Git ignores this folder.
@@ -133,7 +154,8 @@ app/            desktop app (Tauri 2 + Vite + plain JS)
   src/engine/   synth engine: curve interpolation, DDSP signal processing, ONNX inference
   src/          panel (panel.js), screens and interaction (main.js)
   public/       models (models/) and panel graphics (skin/)
-  test/         verify.mjs: checks JS against PyTorch
+  test/         verify.mjs: checks JS against PyTorch; sing.mjs: writes a call in Node
+dsh-plugin/     Node interface (lib/voice.js) and the DSH plugin (lib/index.js)
 python/         labeling tool, training scripts, ONNX export
 blender/        modelling and rendering scripts for the panel graphics
 fonts-src/      original UI font files (OFL)
