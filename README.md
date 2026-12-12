@@ -32,7 +32,14 @@ The labels on the panel are in Chinese.
 
 ## Download
 
-The Windows installer is on the [Releases](../../releases) page. It is about 9 MB and has the models built in.
+Get it from the [Releases](../../releases) page. The models are built in, and it works offline.
+
+- **Windows 10 / 11**: `…_x64-setup.exe`. The installer is not code-signed; if Windows warns about an unknown publisher, click **More info → Run anyway**.
+- **macOS 11+** (Apple Silicon and Intel): `…_universal.dmg`. Drag the app into Applications. The app is not notarized by Apple, so the first launch is blocked: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or run this once in Terminal:
+
+  ```bash
+  xattr -dr com.apple.quarantine "/Applications/Deepseek-Chan Synth.app"
+  ```
 
 ## How it works
 

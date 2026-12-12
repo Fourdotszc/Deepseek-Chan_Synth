@@ -17,7 +17,14 @@
 
 ## 下载
 
-Windows 安装包见 [Releases](../../releases)（约 9 MB，模型已内置）。
+到 [Releases](../../releases) 下载，模型已内置，离线可用。
+
+- **Windows 10 / 11**：`…_x64-setup.exe`。安装包没有代码签名，如果提示“未知发布者”，点“更多信息 → 仍要运行”。
+- **macOS 11 及以上**（Apple Silicon 和 Intel 都能用）：`…_universal.dmg`，把程序拖进“应用程序”。程序没有经过苹果公证，第一次打开会被拦下：到“系统设置 → 隐私与安全性”，拉到下面点“仍要打开”。也可以在终端里运行一次：
+
+  ```bash
+  xattr -dr com.apple.quarantine "/Applications/Deepseek-Chan Synth.app"
+  ```
 
 ## 原理
 
