@@ -39,6 +39,10 @@
       "icons/icon.ico"
     ],
     "shortDescription": "哦鲸鲸合成器：表演模型 + DDSP 发声器",
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
     "windows": {
       "nsis": {
         "languages": [

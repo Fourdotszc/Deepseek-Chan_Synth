@@ -9,7 +9,7 @@
   --ink2: #2f5f86;
   --lcd: #c8f58c; --lcd-bg: #0f1a13;
   --ui: "Smiley Sans", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;     /* 中文：得意黑 */
-  --mono: "Share Tech Mono", "Smiley Sans", "Microsoft YaHei", monospace;           /* 屏幕 */
+  --mono: "Share Tech Mono", "Smiley Sans", "Microsoft YaHei", "PingFang SC", monospace;           /* 屏幕 */
   --num: "Orbitron", "Share Tech Mono", sans-serif;                                  /* 印在面板上的数字 */
 }
 * { box-sizing: border-box }

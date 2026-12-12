@@ -83,7 +83,7 @@ const RP = {top: 0, bot: 0, lo: -10, hi: 16}, RL = {top: 0, bot: 0, lo: -58, hi:
 let W = 800, H = 340, view = 150;
 const C = {bg: "#132017", grid: "#1d3324", grid2: "#182a1e", dim: "#5d8b55", text: "#a9e07e", hi: "#d4ff9a",
   pitch: "#c8f58c", loud: "#6fc2a4", sel: "rgba(200,245,140,0.07)"};
-const FONT = '"Share Tech Mono", "Smiley Sans", "Microsoft YaHei", monospace';
+const FONT = '"Share Tech Mono", "Smiley Sans", "Microsoft YaHei", "PingFang SC", monospace';
 
 /** 屏幕按固定的逻辑宽度（LOGIC_W）排版，再按实际大小整体缩放：窗口多大，字和刻度都按比例跟着变；
  *  画布像素按屏幕上的实际像素分配，所以放大了也不糊。 */

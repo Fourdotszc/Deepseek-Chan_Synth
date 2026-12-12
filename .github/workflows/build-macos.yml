@@ -1,0 +1,63 @@
+# Builds the macOS app (universal: Apple Silicon + Intel) as a .dmg.
+# Run it from the Actions tab; give a release tag to attach the .dmg to that release.
+name: Build macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to upload the .dmg to (leave empty to only keep it as a workflow artifact)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build
+        working-directory: app
+        run: npx tauri build --target universal-apple-darwin --bundles dmg
+
+      - name: Rename the .dmg
+        id: dmg
+        run: |
+          src=$(ls app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -n1)
+          ver=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          out="Deepseek-Chan_Synth_${ver}_universal.dmg"
+          mv "$src" "$out"
+          shasum -a 256 "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: ${{ steps.dmg.outputs.file }}
+
+      - name: Upload to the release
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" "${{ steps.dmg.outputs.file }}" --clobber
