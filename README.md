@@ -1,34 +1,34 @@
-# Deepseek-Chan Synth · 鲸鲸合成器
+# Deepseek-Chan Synth
 
 **English** | [简体中文](README.zh-CN.md)
 
-A small skeuomorphic synth that makes exactly one sound: the “oh-jing-jing” (哦鲸鲸) call. Turn the mood knob and press **Generate** (生成). A **performance model** decides how this call should go, and a **DDSP vocoder** sings it. If you don't like the result, drag the curves on the screen or turn the knobs to change it. Everything runs locally: no Python and no network needed.
+A small skeuomorphic synth that makes exactly one sound: the “oh-jing-jing” call. Turn the mood knob and press **Generate**. A **performance model** decides how this call should go, and a **DDSP vocoder** sings it. If you don't like the result, drag the curves on the screen or turn the knobs to change it. Everything runs locally: no Python and no network needed.
 
 > Code is MIT. The bundled model weights and the sounds they produce are **non-commercial only**: they were trained on clips from AI-generated videos of an open, non-commercial community character. See [License & credits](#license--credits).
 
 ![Deepseek-Chan Synth](docs/screenshot.png)
 
-The panel labels are in Chinese. The names in parentheses below are the labels you'll see on the panel.
+The labels on the panel are in Chinese.
 
 ## Features
 
-- **Generate** (生成): pick a mood (情绪: happy, coaxing, content, hurt, surprised, angry, questioning, sleepy, calling out…), a sub-mood (子情绪), an intensity (强度) and a randomness amount (随机度), then build a call with one press.
-- **哦鲸鲸 / 鲸鲸**: the slide switch in the top-left chooses whether the call starts with “oh”.
+- **Generate**: pick a mood (happy, coaxing, content, hurt, surprised, angry, questioning, sleepy, calling out…), a sub-mood, an intensity and a randomness amount, then build a call with one press.
+- **Oh-jing-jing / Jing-jing**: the slide switch in the top-left chooses whether the call starts with “oh”.
 - **Edit on the screen**:
   - Drag the pitch and loudness control points. Hold Shift to drag a whole note.
   - Draw a curve directly on an empty area.
   - Drag the right edge of a coloured block to change that note's length.
   - Click a block to select that note.
 - **One-press edits**:
-  - Longer (拖长), shorter (缩短), stress (重读), soften (轻读), rise (上扬), fall (下降).
-  - Add a “jing” (加个鲸), add or remove the “oh” (加/去哦).
-  - Random tweak (随机微调): a small variation on the current call.
-  - Undo (撤销), redo (重做), reset all (全部还原).
+  - Longer, shorter, stress, soften, rise, fall.
+  - Add a “jing”, add or remove the “oh”.
+  - Random tweak: a small variation on the current call.
+  - Undo, redo, reset all.
 - **Global controls**:
   - Sliders for pitch, speed and volume.
   - Knobs for vibrato, breathiness and reverb.
-  - New breath (换气声): re-rolls the noise seed.
-- **Playback**: play (播放), loop (循环), auto-play after each edit (自动播), WAV export (导出), and a waveform and playhead on the top strip display.
+  - New breath: re-rolls the noise seed.
+- **Playback**: play, loop, auto-play after each edit, WAV export, and a waveform and playhead on the top strip display.
 
 ## Download
 
@@ -108,7 +108,7 @@ The labeler's “remove background music” option needs [audio-separator](https
   Colours, materials and button profiles are constants at the top of `render_panel.py`.
 
 - **Fonts**:
-  - Chinese text uses [Smiley Sans (得意黑)](https://github.com/atelier-anchor/smiley-sans).
+  - Chinese text uses [Smiley Sans](https://github.com/atelier-anchor/smiley-sans).
   - Numbers on the panel use [Orbitron](https://fonts.google.com/specimen/Orbitron).
   - The screens use [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono).
 
@@ -136,15 +136,15 @@ fonts-src/      original UI font files (OFL)
 
 - **Code**: [MIT](LICENSE).
 - **Training data**:
-  - The call clips used for training were cut from Bilibili videos by several uploaders. The videos star “大肥鱼” (“Big Fat Fish”), a whale AI-girl character.
-  - The videos are themselves AI-generated works. “大肥鱼” is an open community character, and **commercial use is not allowed**.
+  - The call clips used for training were cut from Bilibili videos by several uploaders. The videos star “Big Fat Fish”, a whale AI-girl character.
+  - The videos are themselves AI-generated works. “Big Fat Fish” is an open community character, and **commercial use is not allowed**.
   - The training recordings are not in this repo and will not be published.
   - Thanks to these uploaders, whose works the clips came from (in no particular order):
 
-    没有昵称的我1111、林兮焰、浩荡之海L、啊kdjd、黄昏晓雾\_立夏音悦、达瓦里希和兔子、BProtocol、一只粉色大白菲、小杂鱼本鱼、四酒乌撒撒、凡夫俗子张三、鲸小咪mi、Yukyra、玛骑狗、小陈的脚凑凑的、幻想的西西弗斯、晕碳水-\_-大肥鱼、一点点iv、鱼女仆小满
+    没有昵称的我1111, 林兮焰, 浩荡之海L, 啊kdjd, 黄昏晓雾\_立夏音悦, 达瓦里希和兔子, BProtocol, 一只粉色大白菲, 小杂鱼本鱼, 四酒乌撒撒, 凡夫俗子张三, 鲸小咪mi, Yukyra, 玛骑狗, 小陈的脚凑凑的, 幻想的西西弗斯, 晕碳水-\_-大肥鱼, 一点点iv, 鱼女仆小满
 - **Model weights and the sounds they make**: this covers `app/public/models/` and any audio synthesized with them.
   - They were trained on the material above and follow the original character's terms: **non-commercial use only**, such as fan works, study and research.
   - All rights to the character and the voice belong to the original creators. If you have concerns, please open an issue; it will be handled or the material removed as soon as possible.
-- **Mascot line art on the frame**: an AI-generated image of “大肥鱼” that circulates in the fan community. It is also non-commercial only.
-- **Fonts**: Smiley Sans / 得意黑 (atelierAnchor), Orbitron (The League of Moveable Type) and Share Tech Mono (Carrois Type Design), all under the SIL Open Font License 1.1; see `fonts-src/OFL.txt`.
+- **Mascot line art on the frame**: an AI-generated image of “Big Fat Fish” that circulates in the fan community. It is also non-commercial only.
+- **Fonts**: Smiley Sans (atelierAnchor), Orbitron (The League of Moveable Type) and Share Tech Mono (Carrois Type Design), all under the SIL Open Font License 1.1; see `fonts-src/OFL.txt`.
 - **Built with**: [Tauri](https://tauri.app/), [Vite](https://vitejs.dev/) and [onnxruntime-web](https://onnxruntime.ai/). The DDSP approach comes from Engel et al., *DDSP: Differentiable Digital Signal Processing* (ICLR 2020).
