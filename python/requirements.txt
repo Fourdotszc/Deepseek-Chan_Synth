@@ -1,0 +1,11 @@
+# 训练 / 导出用（标注工具本身只需要 Python 标准库 + ffmpeg）
+torch>=2.3
+numpy
+scipy
+librosa
+soundfile
+onnx
+onnxruntime        # 只在核对导出结果时用
+pillow             # blender/ 下的打包脚本用
+# 可选：标注工具里“去掉背景音乐”用的人声分离
+# audio-separator[gpu]

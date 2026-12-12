@@ -1,0 +1,90 @@
+/* 面板按设计尺寸 2000×1310 摆放（坐标都是设计像素），再整体等比缩放到窗口里 */
+/* 界面字体（SIL OFL 1.1，子集由 python/subset_fonts.py 生成，许可见 public/fonts/OFL.txt） */
+@font-face { font-family: "Smiley Sans"; src: url(/fonts/smiley-sans.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: block }
+@font-face { font-family: "Orbitron"; src: url(/fonts/orbitron.woff2) format("woff2"); font-weight: 400 900; font-display: block }
+@font-face { font-family: "Share Tech Mono"; src: url(/fonts/share-tech-mono.woff2) format("woff2"); font-weight: 100 900; font-display: block }
+
+:root {
+  --ink: #1f4566;          /* 面板上的印刷字：深藏青 */
+  --ink2: #2f5f86;
+  --lcd: #c8f58c; --lcd-bg: #0f1a13;
+  --ui: "Smiley Sans", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;     /* 中文：得意黑 */
+  --mono: "Share Tech Mono", "Smiley Sans", "Microsoft YaHei", monospace;           /* 屏幕 */
+  --num: "Orbitron", "Share Tech Mono", sans-serif;                                  /* 印在面板上的数字 */
+}
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100% }
+body { font-synthesis: none; background: #1a1f27; font: 20px/1.2 var(--ui); color: var(--ink); user-select: none; -webkit-user-select: none;
+  overflow: hidden; display: flex; align-items: center; justify-content: center }
+.stage { position: relative }
+.panel { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+.panel > * { position: absolute }
+.bg { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }
+
+/* ---------- 印刷字 ---------- */
+.print { width: 0; height: 0; overflow: visible; white-space: nowrap; pointer-events: none }
+.print[data-align=center] { display: flex; justify-content: center }
+.print { font: 400 22px/1 var(--ui); color: var(--ink); letter-spacing: .05em; margin-top: -.5em }   /* y = 文字中线 */
+.print.above { font-size: 19px; color: #dce9f5; text-shadow: 0 1px 1px rgba(0,0,0,.35) }   /* 蓝色铝框上的浅色丝印 */
+.print.small { font-size: 19px }
+.print.klab, .print.rlab { font-size: 23px }
+.print.slab { font-size: 21px }
+
+/* ---------- 按键（圆键 / 长键） ---------- */
+.btn { background: none; border: 0; padding: 0; cursor: pointer; outline: none; font: inherit; color: inherit }
+.btn .sprite { position: absolute; background: var(--up) center / 100% 100% no-repeat; pointer-events: none }
+.btn:active .sprite { background-image: var(--down) }
+.btn .face { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  pointer-events: none; transition: transform .05s }
+.btn:active .face { transform: translateY(3px) scale(.985) }
+.btn:focus-visible { outline: 3px dashed rgba(255,255,255,.75); outline-offset: -8px; border-radius: 18px }
+.icon { display: flex; color: var(--ink); opacity: .85 }
+.dome .icon svg { width: 30px; height: 30px }
+.pill .icon svg { width: 64px; height: 64px }
+.plab { font: 400 30px/1 var(--ui); color: var(--ink); letter-spacing: .08em; writing-mode: vertical-rl; opacity: .85 }
+
+/* ---------- 旋钮 ---------- */
+.knob { cursor: ns-resize; touch-action: none; outline: none; border-radius: 16px }
+.knob:focus-visible { outline: 3px dashed rgba(255,255,255,.75); outline-offset: -8px }
+.kring { position: absolute; border-radius: 50%; border: 2px solid rgba(20,45,72,.42); pointer-events: none }
+.kimg { position: absolute; background: url(/skin/knob.webp) 0 0 / 800% 800% no-repeat; pointer-events: none }
+.kval { font: 600 17px/24px var(--num); letter-spacing: .06em; color: var(--ink); text-align: center; pointer-events: none }
+.readout { display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--lcd-bg);
+  font: 400 30px/1 var(--ui); color: var(--lcd); text-shadow: 0 0 8px rgba(200,245,140,.45); box-shadow: inset 0 0 12px rgba(0,0,0,.8); pointer-events: none }
+
+/* ---------- 滑块 ---------- */
+.slider { cursor: ns-resize; touch-action: none; outline: none; border-radius: 16px }
+.slider:focus-visible { outline: 3px dashed rgba(255,255,255,.75); outline-offset: -8px }
+.thumb { position: absolute; background: url(/skin/thumb.webp) center / 100% 100% no-repeat; pointer-events: none }
+.sval { font: 600 15px/22px var(--num); letter-spacing: .05em; color: var(--ink); text-align: center; pointer-events: none }
+
+/* ---------- 显示窗（主屏 / 长条屏）---------- */
+.glass { border-radius: 8px; overflow: hidden; background: var(--lcd-bg) }
+.glass::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px),
+              linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02) 38%, transparent 40%);
+  box-shadow: inset 0 0 30px rgba(0,0,0,.7) }
+.glass canvas { display: block; width: 100%; height: 100%; touch-action: none }
+.glass.strip { background: #d9dfeb }
+.glass.strip::after { background: linear-gradient(165deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%); box-shadow: inset 0 0 16px rgba(20,40,70,.35) }
+
+/* ---------- 拨动开关 ---------- */
+.switch { cursor: pointer; touch-action: none; outline: none; border-radius: 16px }
+.switch:focus-visible { outline: 3px dashed rgba(255,255,255,.75); outline-offset: -8px }
+.swimg { position: absolute; background: url(/skin/switch.webp) 0 0 / 100% 1200% no-repeat; pointer-events: none }
+.swtext { position: absolute; display: flex; align-items: center; justify-content: center; font: 400 23px/1 var(--ui);
+  letter-spacing: .06em; pointer-events: none; color: #d6e4f0; text-shadow: 0 1px 1px rgba(0,0,0,.35) }   /* 暗槽底上用浅字 */
+.swtext.b { color: #2b4a6a; text-shadow: none }                                                          /* 亮白槽底上用深字 */
+.print.swlab { font-size: 16px; opacity: .45 }
+.print.swlab.on { opacity: 1 }
+.print[data-align=right] { display: flex; justify-content: flex-end }
+
+/* ---------- 外框上印的角色线稿 ---------- */
+.artprint { pointer-events: none; mix-blend-mode: multiply; opacity: .8 }
+.artprint img { position: absolute }
+
+/* ---------- 外框上的灯：亮起时叠灯罩贴图 + 光晕 ---------- */
+.lamp { pointer-events: none; border-radius: 50% }
+.lamp.on { background: url(/skin/lamp_on.webp) center / 100% 100% no-repeat }
+.lamp.on::after { content: ""; position: absolute; inset: -90%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(160,255,110,.5), rgba(160,255,110,0) 62%) }

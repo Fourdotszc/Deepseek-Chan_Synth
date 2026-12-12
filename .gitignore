@@ -1,0 +1,25 @@
+# 依赖和编译产物
+node_modules/
+app/dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+__pycache__/
+.venv/
+
+# 训练数据：录音、切好的片段、特征、PyTorch 权重，一律不进仓库
+voice_data/
+*.pt
+*.wav
+*.mp3
+*.m4a
+*.mp4
+cookies.txt
+*.cookies
+
+# 开发过程的中间产物
+app/test/shots/
+app/test/testcase.*
+blender/_frames/
+.claude/
+
+# 注意：app/public/models/（导出的 ONNX 模型 + meta.json）会进仓库，桌面程序直接用

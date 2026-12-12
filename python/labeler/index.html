@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>哦津津 · 截取标注</title>
+<style>
+  :root { --bg:#1b1a21; --panel:#24222c; --line:#3a3746; --text:#ece9f3; --dim:#9a95a8; --acc:#8f7cf0; --sel:rgba(143,124,240,.28); --ok:#59c28a; --bad:#e2677a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, "Microsoft YaHei", sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+  aside { width:250px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  aside h1 { font-size:15px; margin:12px 12px 4px; }
+  aside .hint { color:var(--dim); font-size:12px; margin:0 12px 8px; word-break:break-all; }
+  #files { flex:1; overflow:auto; }
+  .file { padding:7px 12px; cursor:pointer; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:6px; }
+  .file:hover { background:#2d2a37; } .file.on { background:#3a3352; }
+  .file .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .file .c { color:var(--dim); flex:none; }
+  #summary { border-top:1px solid var(--line); padding:10px 12px; font-size:12px; color:var(--dim); }
+  main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .bar { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .bar .title { font-weight:600; margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:40%; }
+  button, .chip { background:#34303f; color:var(--text); border:1px solid transparent; border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
+  button:hover, .chip:hover { background:#433d52; }
+  button.primary { background:var(--acc); color:#111; font-weight:600; } button.primary:hover { filter:brightness(1.1); }
+  .chip.on { background:var(--acc); color:#111; }
+  .chip.on2 { background:transparent; border-color:var(--acc); color:#c9bfff; }
+  .chip small { opacity:.6; margin-left:3px; }
+  #wave { width:100%; height:220px; display:block; cursor:crosshair; background:#15141a; }
+  #over { width:100%; height:40px; display:block; cursor:pointer; background:#121116; border-top:1px solid var(--line); }
+  .info { display:flex; gap:16px; padding:6px 12px; color:var(--dim); font-variant-numeric:tabular-nums; border-bottom:1px solid var(--line); }
+  .info b { color:var(--text); font-weight:500; }
+  .lower { flex:1; display:flex; min-height:0; }
+  .labels { width:56%; padding:10px 14px; overflow:auto; border-right:1px solid var(--line); }
+  .labels h3 { margin:10px 0 6px; font-size:13px; color:var(--dim); font-weight:500; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  input[type=text] { background:#15141a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; width:100%; }
+  .row { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .clips { flex:1; padding:10px 14px; overflow:auto; }
+  .clips h3 { margin:0 0 6px; font-size:13px; color:var(--dim); font-weight:500; }
+  .clip { display:flex; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); }
+  .clip .t { flex:1; min-width:0; } .clip .t small { color:var(--dim); }
+  .clip button { padding:3px 8px; }
+  .clip.editing { background:#2f2a42; outline:1px solid var(--acc); border-radius:6px; }
+  .keys { color:var(--dim); font-size:12px; margin-top:14px; line-height:1.7; }
+  kbd { background:#34303f; border-radius:4px; padding:0 5px; font-family:inherit; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#2f2b3b; border:1px solid var(--line); padding:8px 16px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #down { display:none; position:fixed; top:0; left:0; right:0; z-index:9; background:var(--bad); color:#111; padding:6px 12px; font-weight:600; text-align:center; }
+  #toast.on { opacity:1; } #toast.err { border-color:var(--bad); }
+  .empty { color:var(--dim); padding:40px; text-align:center; }
+  .dl { padding:8px 12px 10px; border-bottom:1px solid var(--line); }
+  .dl textarea { width:100%; height:64px; resize:vertical; background:#15141a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px; font:12px/1.4 inherit; }
+  .dl .opts { display:flex; gap:6px; align-items:center; margin:6px 0; font-size:12px; color:var(--dim); flex-wrap:wrap; }
+  .dl select { background:#15141a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px; font:inherit; }
+  .job { font-size:12px; padding:4px 0; border-top:1px dashed var(--line); word-break:break-all; }
+  .job .bar2 { height:3px; background:#34303f; border-radius:2px; margin-top:3px; } .job .bar2 i { display:block; height:100%; background:var(--acc); border-radius:2px; }
+  .rec { padding:8px 12px 10px; border-bottom:1px solid var(--line); }
+  .rec h4 { margin:0 0 6px; font-size:12px; color:var(--dim); font-weight:500; }
+  .rec input { width:100%; background:#15141a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 7px; font:12px inherit; margin-bottom:6px; }
+  .rec .r { display:flex; gap:8px; align-items:center; }
+  #recBtn.on { background:var(--bad); color:#111; font-weight:600; }
+  #recMeter { flex:1; height:8px; background:#34303f; border-radius:4px; overflow:hidden; } #recMeter i { display:block; height:100%; width:0; background:var(--ok); }
+  #recTime { font-variant-numeric:tabular-nums; color:var(--dim); font-size:12px; }
+  .job.done .s { color:var(--ok); } .job.failed .s { color:var(--bad); } .job small { color:var(--dim); }
+</style>
+</head>
+<body>
+<aside>
+  <h1>录音</h1>
+  <div class="hint">把下载的音频放进<br><span id="rawPath"></span><br>然后点“刷新”。</div>
+  <div style="padding:0 12px 8px"><button id="refresh">刷新</button></div>
+  <div class="dl">
+    <textarea id="dlText" placeholder="粘贴 B 站视频链接或分享文字（可以一次贴好几个），只下音频到 raw 文件夹"></textarea>
+    <div class="opts">
+      <select id="dlCookies" title="B 站报 412 或要求登录时，借用这个浏览器里已登录的账号（先把那个浏览器关掉）">
+        <option value="">不用登录</option><option value="file">用 cookies.txt 文件</option><option value="edge">借用 Edge 的登录</option><option value="chrome">借用 Chrome 的登录</option><option value="firefox">借用 Firefox 的登录</option>
+      </select>
+      <label title="分 P 的视频：勾上下载全部分 P，不勾只下链接指向的那一 P"><input type="checkbox" id="dlParts"> 全部分P</label>
+      <button class="primary" id="dlGo" style="margin-left:auto">下载</button>
+    </div>
+    <div id="ckStatus" class="job" style="display:none;border:0"></div>
+    <div id="jobs"></div>
+  </div>
+  <div class="rec">
+    <h4>录制标签页声音（下载不了时用：在 Chrome / Edge 里打开本页）</h4>
+    <input type="text" id="recName" placeholder="录音名（可不填，比如 BV 号）">
+    <div class="r"><button id="recBtn">● 录制</button><div id="recMeter"><i></i></div><span id="recTime"></span></div>
+  </div>
+  <div id="files"></div>
+  <div id="summary"></div>
+</aside>
+<main>
+  <div class="bar">
+    <span class="title" id="title">（左边选一个录音）</span>
+    <button id="play" title="空格">▶ 播放选区</button>
+    <button id="loop" title="L">循环：关</button>
+    <button id="zin" title="滚轮">放大</button>
+    <button id="zout">缩小</button>
+    <button id="fit">全部</button>
+    <span style="width:10px"></span>
+    <button id="sepBtn" title="用人声分离模型去掉背景音乐（整段录音一起处理）">去背景音乐</button>
+    <button id="verBtn" title="在原声和分离出的人声之间切换；截取时用的是正在显示的版本" disabled>原声</button>
+    <span id="sepStatus" style="color:var(--dim);font-size:12px"></span>
+  </div>
+  <canvas id="wave"></canvas>
+  <canvas id="over"></canvas>
+  <div class="info">
+    <span>光标 <b id="iCur">0.000</b></span>
+    <span>选区 <b id="iSel">—</b></span>
+    <span>长度 <b id="iLen">—</b></span>
+    <span>视图 <b id="iView">—</b></span>
+  </div>
+  <div class="lower">
+    <div class="labels">
+      <h3>情绪（可多选：实心 = 主情绪，决定放进哪个文件夹；空心 = 附带情绪 · Shift+点 设为主情绪 · 数字键 1–9 / 0）</h3>
+      <div class="chips" id="moods"></div>
+      <h3>强度（Q 轻 · W 中 · E 强；“开心 + 轻”就是她平时的状态）</h3>
+      <div class="chips" id="intensity"></div>
+      <h3>动作 / 场景（多选）</h3>
+      <div class="chips" id="actions"></div>
+      <h3>质量</h3>
+      <div class="chips" id="qualities"></div>
+      <div class="row">
+        <div style="flex:1"><h3 style="margin-top:0">内容</h3><input type="text" id="text" value="哦津津"></div>
+        <div style="flex:2"><h3 style="margin-top:0">备注</h3><input type="text" id="note" placeholder="可不填"></div>
+      </div>
+      <div class="row">
+        <button class="primary" id="save" title="Enter">保存这段（Enter）</button>
+        <button id="cancelEdit" style="display:none" title="Esc">取消编辑</button>
+        <button id="editLabels">编辑标签列表</button>
+      </div>
+      <div class="keys">
+        拖动：选一段 · 拖选区边缘：微调 · 单击：放光标 · 滚轮：缩放 · Shift+滚轮 或拖下面的总览条：左右移动<br>
+        <kbd>空格</kbd> 播放选区（没有选区时从光标播放，再按停止） · <kbd>L</kbd> 循环 · <kbd>Enter</kbd> 保存 · <kbd>Esc</kbd> 取消选区 · <kbd>1</kbd>–<kbd>0</kbd> 情绪
+      </div>
+    </div>
+    <div class="clips">
+      <h3 id="clipsTitle">这段录音里已保存的</h3>
+      <div id="clips"></div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+<div id="down">连不上标注工具的服务器（它停了）。重新启动它之后再保存：选区和标签都还在，不会丢。</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const SERVER_DOWN = '连不上标注工具的服务器（它停了）：重新启动后再按一次，选区和标签都还在';
+const api = async (path, body) => {
+  let r;
+  try { r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); }
+  catch (e) { $('down').style.display = 'block'; throw new Error(SERVER_DOWN); }      // fetch only throws when it cannot connect
+  const j = r.headers.get('content-type')?.includes('json') ? await r.json() : r;
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+};
+let toastT;
+function toast(msg, err = false) {
+  const t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2200);
+}
+
+// ---- state ------------------------------------------------------------------------------------------------------
+let labels = { moods: [], actions: [], qualities: [] };
+let cur = null;                       // { name, buf: AudioBuffer, data: Float32Array, peaks }
+let clips = [];
+let view = { t0: 0, t1: 1 };          // seconds shown in the waveform
+let sel = null;                       // { a, b } seconds
+let cursor = 0;
+let loop = false;
+const pick = { moods: [], intensity: 2, actions: new Set(), quality: null };     // moods[0]: the main mood; intensity 1 轻 2 中 3 强
+const INTENSITY = ['轻', '中', '强'];
+const intensityOf = (c) => c.intensity || 2;
+const moodsOf = (c) => (c.moods && c.moods.length ? c.moods : [c.mood]);
+/** Click a mood: add it (the first one is the main mood) or take it away; with Shift: make it the main one. */
+function toggleMood(m, makeMain) {
+  const i = pick.moods.indexOf(m);
+  if (makeMain) { if (i >= 0) pick.moods.splice(i, 1); pick.moods.unshift(m); }
+  else if (i >= 0) pick.moods.splice(i, 1);
+  else pick.moods.push(m);
+}
+const ac = new (window.AudioContext || window.webkitAudioContext)();
+let playing = null;                   // { src, from, at, len, loop }
+
+// ---- files ------------------------------------------------------------------------------------------------------
+async function refresh() {
+  const s = await api('/api/state');
+  labels = s.labels;
+  $('rawPath').textContent = s.raw;
+  renderChips();
+  const list = $('files'); list.innerHTML = '';
+  if (!s.files.length) list.innerHTML = '<div class="empty" style="padding:16px">还没有录音</div>';
+  for (const f of s.files) {
+    const d = document.createElement('div');
+    d.className = 'file' + (cur?.name === f.name ? ' on' : '');
+    const tag = f.vocals ? '<span title="已分离人声" style="color:var(--ok)">人声 </span>'
+      : f.sep && (f.sep.status === 'running' || f.sep.status === 'queued') ? '<span style="color:var(--dim)">分离中 </span>' : '';
+    d.innerHTML = `<span class="n" title="${f.name}">${f.name}</span><span class="c">${tag}${f.clips ? f.clips + ' 段' : ''}</span>`;
+    d.onclick = () => openFile(f.name);
+    list.appendChild(d);
+  }
+  showSummary(s.summary);
+}
+function showSummary(s) {
+  const by = Object.entries(s.by_mood).map(([k, v]) => `${k} ${v}`).join(' · ');
+  $('summary').innerHTML = `已收集 <b style="color:var(--text)">${s.total}</b> 段，共 ${s.seconds} 秒<br>${by || ''}`;
+}
+
+async function openFile(name) {
+  stop();
+  if (editing) endEdit();
+  $('title').textContent = '加载中… ' + name;
+  try {
+    cur = { name, versions: {} };
+    cur.versions.orig = await loadVersion(name, 'orig');
+    const st = await api('/api/sep?f=' + encodeURIComponent(name));
+    if (st.vocals) cur.versions.vocals = await loadVersion(name, 'vocals');
+    setVersion(cur.versions.vocals ? 'vocals' : 'orig');                 // the clean one when there is one
+    view = { t0: 0, t1: cur.buf.duration }; sel = null; cursor = 0;
+    showSep(st);
+    if (st.job && (st.job.status === 'running' || st.job.status === 'queued')) pollSep(name);
+    await loadClips();
+    refresh();
+    draw();
+  } catch (e) { $('title').textContent = name; toast('打不开：' + e.message, true); }
+}
+async function loadVersion(name, v) {
+  const r = await fetch('/api/audio?f=' + encodeURIComponent(name) + (v === 'vocals' ? '&v=vocals' : ''));
+  if (!r.ok) throw new Error((await r.json()).error);
+  const buf = await ac.decodeAudioData(await r.arrayBuffer());
+  const data = buf.getChannelData(0);
+  return { buf, data, peaks: buildPeaks(data, 256) };
+}
+function setVersion(v) {
+  stop();
+  cur.v = v;
+  Object.assign(cur, cur.versions[v]);                 // buf / data / peaks: what is drawn, played and cut
+  $('verBtn').disabled = !cur.versions.vocals;
+  $('verBtn').textContent = v === 'vocals' ? '显示：人声' : '显示：原声';
+  $('verBtn').classList.toggle('primary', v === 'vocals');
+  $('title').textContent = cur.name + (v === 'vocals' ? '（人声）' : '');
+  draw();
+}
+$('verBtn').onclick = () => { if (cur?.versions.vocals) setVersion(cur.v === 'vocals' ? 'orig' : 'vocals'); };
+function showSep(st) {
+  const j = st.job;
+  $('sepBtn').disabled = !st.ready || (j && (j.status === 'running' || j.status === 'queued'));
+  $('sepBtn').textContent = st.vocals ? '重新分离' : '去背景音乐';
+  $('sepStatus').textContent = !st.ready ? '（分离环境没装好）'
+    : j?.status === 'queued' ? '排队中…' : j?.status === 'running' ? (j.step || '分离中') + '…'
+    : j?.status === 'failed' ? '分离失败：' + j.error : '';
+  $('sepStatus').style.color = j?.status === 'failed' ? 'var(--bad)' : 'var(--dim)';
+}
+let sepT = null;
+async function pollSep(name) {
+  clearTimeout(sepT);
+  const st = await api('/api/sep?f=' + encodeURIComponent(name));
+  if (cur?.name !== name) return;
+  showSep(st);
+  const j = st.job;
+  if (j && (j.status === 'running' || j.status === 'queued')) { sepT = setTimeout(() => pollSep(name), 1200); return; }
+  if (j?.status === 'done') {
+    cur.versions.vocals = await loadVersion(name, 'vocals');
+    setVersion('vocals');
+    toast('背景音乐去掉了：现在显示的是人声，截取也从人声上截');
+    refresh();
+  }
+}
+$('sepBtn').onclick = async () => {
+  if (!cur) return toast('先选一个录音', true);
+  try { await api('/api/separate', { f: cur.name }); pollSep(cur.name); refresh(); } catch (e) { toast(e.message, true); }
+};
+
+async function loadClips() {
+  clips = cur ? await api('/api/clips?f=' + encodeURIComponent(cur.name)) : [];
+  const box = $('clips'); box.innerHTML = '';
+  $('clipsTitle').textContent = `这段录音里已保存的（${clips.length}）`;
+  for (const c of [...clips].reverse()) {
+    const d = document.createElement('div'); d.className = 'clip' + (editing?.id === c.id ? ' editing' : '');
+    d.innerHTML = `<div class="t"><b>${c.id}</b> ${moodsOf(c).join(' + ')}（${INTENSITY[intensityOf(c) - 1]}）${c.actions.length ? ' · ' + c.actions.join('、') : ''}<br>
+      <small>${c.version === '人声' ? '人声 · ' : ''}${c.start.toFixed(2)}–${c.end.toFixed(2)} s · ${(c.end - c.start).toFixed(2)} s${c.quality ? ' · ' + c.quality : ''}${c.note ? ' · ' + c.note : ''}</small></div>`;
+    const go = document.createElement('button'); go.textContent = '▶'; go.title = '选中并播放';
+    go.onclick = () => { sel = { a: c.start, b: c.end }; ensureVisible(c.start, c.end); playSel(); };
+    const ed = document.createElement('button'); ed.textContent = '编辑'; ed.title = '改这段的标签或边界';
+    ed.onclick = () => startEdit(c);
+    const del = document.createElement('button'); del.textContent = '删除'; del.title = '移到 voice_data/trash';
+    del.onclick = async () => { if (!confirm(`删除 ${c.id}？（会移到 trash 文件夹，不会彻底删除）`)) return;
+      const r = await api('/api/delete', { id: c.id }); showSummary(r.summary); await loadClips(); refresh(); draw(); };
+    d.append(go, ed, del); box.appendChild(d);
+  }
+  draw();                                              // the saved ranges on the waveform, now that they are loaded
+}
+
+// ---- label chips --------------------------------------------------------------------------------------------------
+function renderChips() {
+  const make = (box, items, isOn, onClick, hot) => {
+    box.innerHTML = '';
+    items.forEach((it, i) => {
+      const on = isOn(it);                                   // true / 'on' / 'on2' / false
+      const b = document.createElement('span'); b.className = 'chip' + (on ? ' ' + (on === true ? 'on' : on) : '');
+      b.innerHTML = it + (hot && i < 10 ? `<small>${(i + 1) % 10}</small>` : '');
+      b.onclick = (e) => { onClick(it, e); renderChips(); };
+      box.appendChild(b);
+    });
+  };
+  pick.moods = pick.moods.filter((m) => labels.moods.includes(m));
+  make($('moods'), labels.moods, (m) => (pick.moods[0] === m ? 'on' : pick.moods.includes(m) ? 'on2' : false),
+    (m, e) => toggleMood(m, e.shiftKey), true);
+  make($('intensity'), INTENSITY, (x) => INTENSITY[pick.intensity - 1] === x, (x) => pick.intensity = INTENSITY.indexOf(x) + 1);
+  make($('actions'), labels.actions, (a) => pick.actions.has(a), (a) => pick.actions.has(a) ? pick.actions.delete(a) : pick.actions.add(a));
+  make($('qualities'), labels.qualities, (q) => pick.quality === q, (q) => pick.quality = pick.quality === q ? null : q);
+}
+$('editLabels').onclick = async () => {
+  const ask = (what, list) => prompt(`${what}（用逗号或顿号分隔）`, list.join('，'));
+  const m = ask('情绪', labels.moods); if (m === null) return;
+  const a = ask('动作 / 场景', labels.actions); if (a === null) return;
+  const q = ask('质量', labels.qualities); if (q === null) return;
+  const split = (s) => s.split(/[,，、\n]/).map((x) => x.trim()).filter(Boolean);
+  labels = await api('/api/labels', { moods: split(m), actions: split(a), qualities: split(q) });
+  renderChips();
+};
+
+// ---- save ---------------------------------------------------------------------------------------------------------
+// ---- editing a saved clip: its range and labels into the panel, "更新" writes them back ------------------------
+let editing = null;
+function startEdit(c) {
+  editing = c;
+  const want = c.version === '人声' ? 'vocals' : 'orig';
+  if (cur.v !== want && cur.versions[want]) setVersion(want);       // adjust the bounds on the version it was cut from
+  sel = { a: c.start, b: c.end }; cursor = c.start;
+  ensureVisible(c.start, c.end);
+  pick.moods = [...moodsOf(c)];
+  pick.intensity = intensityOf(c);
+  pick.actions = new Set(c.actions);
+  pick.quality = c.quality || null;
+  $('text').value = c.text || '';
+  $('note').value = c.note || '';
+  renderChips();
+  $('save').textContent = `更新 ${c.id}（Enter）`;
+  $('cancelEdit').style.display = '';
+  loadClips(); draw();
+  toast(`正在编辑 ${c.id}：改完标签或拖动选区边缘，按 Enter 更新`);
+}
+function endEdit() {
+  editing = null;
+  $('save').textContent = '保存这段（Enter）';
+  $('cancelEdit').style.display = 'none';
+  $('note').value = '';
+  sel = null;
+  loadClips(); draw();
+}
+$('cancelEdit').onclick = endEdit;
+async function update() {
+  if (!sel) return toast('选区没了：拖选一段，或点“取消编辑”', true);
+  if (!pick.moods.length) return toast('先选至少一个情绪', true);
+  try {
+    const r = await api('/api/update', { id: editing.id, start: sel.a, end: sel.b, moods: [...pick.moods], intensity: pick.intensity, actions: [...pick.actions],
+      text: $('text').value.trim(), quality: pick.quality, note: $('note').value.trim() });
+    const renamed = r.clip.id !== editing.id ? `（主情绪变了，改名为 ${r.clip.id}）` : '';
+    toast(`已更新 ${editing.id}${renamed}`);
+    showSummary(r.summary);
+    endEdit();
+    refresh();
+  } catch (e) { toast('更新失败：' + e.message, true); }
+}
+
+async function save() {
+  if (editing) return update();
+  if (!cur || !sel) return toast('先在波形上拖选一段', true);
+  if (!pick.moods.length) return toast('先选至少一个情绪', true);
+  try {
+    const r = await api('/api/save', { source: cur.name, start: sel.a, end: sel.b, mood: pick.moods[0], moods: [...pick.moods], intensity: pick.intensity, actions: [...pick.actions],
+      text: $('text').value.trim(), quality: pick.quality, note: $('note').value.trim(), version: cur.v === 'vocals' ? 'vocals' : 'orig' });
+    toast(`已保存 ${r.clip.id}（${(r.clip.end - r.clip.start).toFixed(2)} s）→ dataset/${r.clip.file}`);
+    showSummary(r.summary);
+    $('note').value = '';
+    sel = null;
+    await loadClips(); refresh(); draw();
+  } catch (e) { toast('保存失败：' + e.message, true); }
+}
+$('save').onclick = save;
+
+// ---- waveform ---------------------------------------------------------------------------------------------------
+function buildPeaks(d, block) {
+  const n = Math.ceil(d.length / block), mn = new Float32Array(n), mx = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let lo = 1, hi = -1;
+    for (let j = i * block, e = Math.min(d.length, j + block); j < e; j++) { const v = d[j]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    mn[i] = lo; mx[i] = hi;
+  }
+  return { block, mn, mx };
+}
+const W = $('wave'), O = $('over');
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), k = devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * k) || c.height !== Math.round(r.height * k)) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); }
+  return [c.width, c.height, k];
+}
+const tx = (t, w) => (t - view.t0) / (view.t1 - view.t0) * w;
+const xt = (x, w) => view.t0 + x / w * (view.t1 - view.t0);
+const MOOD_COLORS = ['#f2b84b', '#f28fb8', '#7fd1a8', '#7fb6f2', '#f2e14b', '#a59af2', '#f27a6a', '#8f8fa8', '#5fd6e0', '#c9c9c9'];
+const moodColor = (m) => MOOD_COLORS[Math.max(0, labels.moods.indexOf(m)) % MOOD_COLORS.length];
+
+function drawWave(ctx, w, h, t0, t1, k) {
+  const d = cur.data, sr = cur.buf.sampleRate, spp = (t1 - t0) * sr / w, mid = h / 2;
+  ctx.fillStyle = '#9d8ff5';
+  for (let x = 0; x < w; x++) {
+    const s0 = Math.floor((t0 * sr) + x * spp), s1 = Math.floor((t0 * sr) + (x + 1) * spp);
+    if (s1 <= 0 || s0 >= d.length) continue;
+    let lo = 1, hi = -1;
+    if (spp > cur.peaks.block * 2) {
+      const p = cur.peaks, b0 = Math.max(0, Math.floor(s0 / p.block)), b1 = Math.min(p.mn.length, Math.ceil(s1 / p.block));
+      for (let i = b0; i < b1; i++) { if (p.mn[i] < lo) lo = p.mn[i]; if (p.mx[i] > hi) hi = p.mx[i]; }
+    } else {
+      for (let i = Math.max(0, s0), e = Math.min(d.length, Math.max(s1, s0 + 1)); i < e; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    }
+    if (hi < lo) continue;
+    ctx.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
+  }
+}
+function draw() {
+  const [w, h, k] = fitCanvas(W), ctx = W.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  if (!cur) { ctx.fillStyle = '#6d6880'; ctx.font = `${14 * k}px system-ui`; ctx.fillText('左边选一个录音', 20 * k, 30 * k); drawOver(); return; }
+  // saved clips
+  for (const c of clips) {
+    const a = tx(c.start, w), b = tx(c.end, w);
+    if (b < 0 || a > w) continue;
+    ctx.fillStyle = moodColor(c.mood) + '33'; ctx.fillRect(a, 0, b - a, h);
+    ctx.fillStyle = moodColor(c.mood); ctx.font = `${11 * k}px system-ui`; ctx.fillText(moodsOf(c).join('+') + '·' + INTENSITY[intensityOf(c) - 1], a + 3 * k, h - 6 * k);
+  }
+  // selection
+  if (sel) {
+    const a = tx(sel.a, w), b = tx(sel.b, w);
+    ctx.fillStyle = 'rgba(143,124,240,.28)'; ctx.fillRect(a, 0, b - a, h);
+    ctx.fillStyle = '#c9bfff'; ctx.fillRect(a - k, 0, 2 * k, h); ctx.fillRect(b - k, 0, 2 * k, h);
+  }
+  drawWave(ctx, w, h, view.t0, view.t1, k);
+  // ruler
+  const span = view.t1 - view.t0, steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300];
+  const step = steps.find((s) => span / s < w / (70 * k)) || 600;
+  ctx.fillStyle = '#6d6880'; ctx.font = `${10 * k}px system-ui`;
+  for (let t = Math.ceil(view.t0 / step) * step; t < view.t1; t += step) {
+    const x = tx(t, w); ctx.fillRect(x, 0, k, 6 * k);
+    ctx.fillText(fmt(t, step < 1 ? 2 : 0), x + 3 * k, 14 * k);
+  }
+  // cursor / playhead
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(tx(cursor, w), 0, k, h);
+  if (playing) { const p = playPos(); ctx.fillStyle = '#59c28a'; ctx.fillRect(tx(p, w), 0, 2 * k, h); }
+  drawOver();
+  $('iCur').textContent = cursor.toFixed(3);
+  $('iSel').textContent = sel ? `${sel.a.toFixed(3)} – ${sel.b.toFixed(3)}` : '—';
+  $('iLen').textContent = sel ? `${(sel.b - sel.a).toFixed(3)} s` : '—';
+  $('iLen').style.color = sel && sel.b - sel.a > 3 ? 'var(--bad)' : '';
+  $('iView').textContent = `${fmt(view.t0, 1)} – ${fmt(view.t1, 1)}（共 ${fmt(cur.buf.duration, 1)}）`;
+}
+function drawOver() {
+  const [w, h, k] = fitCanvas(O), ctx = O.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  if (!cur) return;
+  const dur = cur.buf.duration;
+  const saveView = view; view = { t0: 0, t1: dur };
+  for (const c of clips) { ctx.fillStyle = moodColor(c.mood) + '88'; ctx.fillRect(tx(c.start, w), 0, Math.max(2, tx(c.end, w) - tx(c.start, w)), h); }
+  ctx.globalAlpha = 0.6; drawWave(ctx, w, h, 0, dur, k); ctx.globalAlpha = 1;
+  view = saveView;
+  ctx.strokeStyle = '#c9bfff'; ctx.lineWidth = 2 * k;
+  ctx.strokeRect(view.t0 / dur * w, k, (view.t1 - view.t0) / dur * w, h - 2 * k);
+}
+const fmt = (t, dec = 0) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(dec).padStart(dec ? 3 + dec : 2, '0')}`; };
+
+function setView(t0, t1) {
+  const dur = cur.buf.duration, span = Math.min(dur, Math.max(0.05, t1 - t0));
+  t0 = Math.min(Math.max(0, t0), dur - span);
+  view = { t0, t1: t0 + span };
+  draw();
+}
+function zoom(f, at) { if (!cur) return; at ??= (view.t0 + view.t1) / 2; setView(at - (at - view.t0) * f, at + (view.t1 - at) * f); }
+function ensureVisible(a, b) { if (a < view.t0 || b > view.t1) { const pad = Math.max(0.5, (b - a)); setView(a - pad, b + pad); } }
+$('zin').onclick = () => zoom(0.5);
+$('zout').onclick = () => zoom(2);
+$('fit').onclick = () => cur && setView(0, cur.buf.duration);
+
+// ---- mouse ------------------------------------------------------------------------------------------------------
+let drag = null;
+W.addEventListener('mousedown', (e) => {
+  if (!cur) return;
+  const r = W.getBoundingClientRect(), x = e.clientX - r.left, t = xt(x, r.width);
+  const edge = 6;
+  if (sel && Math.abs(tx(sel.a, r.width) - x) < edge) drag = { mode: 'a' };
+  else if (sel && Math.abs(tx(sel.b, r.width) - x) < edge) drag = { mode: 'b' };
+  else drag = { mode: 'new', x0: x, t0: t };
+});
+window.addEventListener('mousemove', (e) => {
+  if (!drag || !cur) {
+    if (cur && sel) { const r = W.getBoundingClientRect(), x = e.clientX - r.left;
+      W.style.cursor = (Math.abs(tx(sel.a, r.width) - x) < 6 || Math.abs(tx(sel.b, r.width) - x) < 6) ? 'ew-resize' : 'crosshair'; }
+    return;
+  }
+  const r = W.getBoundingClientRect(), x = Math.min(Math.max(0, e.clientX - r.left), r.width), t = xt(x, r.width);
+  if (drag.mode === 'new') { if (Math.abs(x - drag.x0) > 3) sel = { a: Math.min(drag.t0, t), b: Math.max(drag.t0, t) }; }
+  else { sel[drag.mode] = t; if (sel.a > sel.b) { [sel.a, sel.b] = [sel.b, sel.a]; drag.mode = drag.mode === 'a' ? 'b' : 'a'; } }
+  draw();
+});
+window.addEventListener('mouseup', (e) => {
+  if (!drag || !cur) { drag = null; return; }
+  const r = W.getBoundingClientRect(), x = e.clientX - r.left;
+  if (drag.mode === 'new' && Math.abs(x - drag.x0) <= 3) { cursor = drag.t0; sel = null; }
+  else if (sel) cursor = sel.a;
+  drag = null; draw();
+});
+W.addEventListener('wheel', (e) => {
+  if (!cur) return; e.preventDefault();
+  const r = W.getBoundingClientRect(), span = view.t1 - view.t0;
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const d = (e.shiftKey ? e.deltaY : e.deltaX) / r.width * span; setView(view.t0 + d, view.t1 + d); }
+  else zoom(e.deltaY > 0 ? 1.25 : 0.8, xt(e.clientX - r.left, r.width));
+}, { passive: false });
+let overDrag = false;
+const overMove = (e) => { const r = O.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * cur.buf.duration, s = view.t1 - view.t0; setView(t - s / 2, t + s / 2); };
+O.addEventListener('mousedown', (e) => { if (!cur) return; overDrag = true; overMove(e); });
+window.addEventListener('mousemove', (e) => { if (overDrag) overMove(e); });
+window.addEventListener('mouseup', () => overDrag = false);
+window.addEventListener('resize', draw);
+
+// ---- playback ---------------------------------------------------------------------------------------------------
+function playPos() {
+  const el = ac.currentTime - playing.at;
+  return playing.from + (playing.loop ? el % playing.len : Math.min(el, playing.len));
+}
+function stop() { if (playing) { try { playing.src.stop(); } catch {} playing = null; $('play').textContent = '▶ 播放选区'; draw(); } }
+function play(from, len, lp) {
+  stop(); ac.resume();
+  const src = ac.createBufferSource(); src.buffer = cur.buf; src.connect(ac.destination);
+  if (lp) { src.loop = true; src.loopStart = from; src.loopEnd = from + len; src.start(0, from); }
+  else src.start(0, from, len);
+  playing = { src, from, at: ac.currentTime, len, loop: lp };
+  src.onended = () => { if (playing?.src === src) stop(); };
+  $('play').textContent = '■ 停止';
+  const tick = () => { if (!playing || playing.src !== src) return; draw(); requestAnimationFrame(tick); };
+  tick();
+}
+function playSel() {
+  if (!cur) return;
+  if (playing) return stop();
+  if (sel) play(sel.a, sel.b - sel.a, loop);
+  else play(cursor, cur.buf.duration - cursor, false);
+}
+$('play').onclick = playSel;
+$('loop').onclick = () => { loop = !loop; $('loop').textContent = '循环：' + (loop ? '开' : '关'); $('loop').classList.toggle('primary', loop); };
+
+// ---- keys -------------------------------------------------------------------------------------------------------
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); save(); } return; }
+  if (e.code === 'Space') { e.preventDefault(); playSel(); }
+  else if (e.key === 'Enter') { e.preventDefault(); save(); }
+  else if (e.key === 'Escape') { if (editing) endEdit(); else { sel = null; draw(); } }
+  else if (e.key === 'l' || e.key === 'L') $('loop').click();
+  else if (/^[qwe]$/i.test(e.key)) { pick.intensity = 'qwe'.indexOf(e.key.toLowerCase()) + 1; renderChips(); }
+  else if (/^(Digit|Numpad)[0-9]$/.test(e.code)) { const i = (Number(e.code.slice(-1)) + 9) % 10;   /* e.code: Shift+1 is still Digit1 */ if (labels.moods[i]) { toggleMood(labels.moods[i], e.shiftKey); renderChips(); } }
+});
+
+// ---- downloads --------------------------------------------------------------------------------------------------
+let pollT = null, seenDone = new Set();
+async function pollJobs() {
+  clearTimeout(pollT);
+  const r = await api('/api/jobs');
+  const box = $('jobs'); box.innerHTML = '';
+  if (!r.ytdlp) box.innerHTML = '<div class="job failed"><span class="s">没找到 yt-dlp</span></div>';
+  showCookieStatus(r);
+  let busy = false, newDone = false;
+  for (const j of [...r.jobs].reverse().slice(0, 6)) {
+    if (j.status === 'queued' || j.status === 'running') busy = true;
+    if (j.status === 'done' && !seenDone.has(j.id)) { seenDone.add(j.id); newDone = true; }
+    const label = { queued: '排队中', running: `下载中 ${j.percent.toFixed(0)}%`, done: '完成', failed: '失败' }[j.status];
+    const d = document.createElement('div'); d.className = 'job ' + j.status;
+    d.innerHTML = `<span class="s">${label}</span> <small>${esc(j.file || j.url)}</small>` +
+      (j.status === 'running' ? `<div class="bar2"><i style="width:${j.percent}%"></i></div>` : '') +
+      (j.status === 'failed' ? `<br><small>${esc(j.line)}</small>` : '');
+    box.appendChild(d);
+  }
+  if (newDone) refresh();
+  if (busy) pollT = setTimeout(pollJobs, 800);
+}
+let lastJobs = null;
+function showCookieStatus(r) {
+  lastJobs = r;
+  const el = $('ckStatus');
+  if ($('dlCookies').value !== 'file') { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.className = 'job ' + (r.cookies_file ? 'done' : 'failed');
+  el.innerHTML = r.cookies_file
+    ? '<span class="s">已找到 cookies.txt</span>'
+    : `<span class="s">还没有 cookies.txt</span><br><small>用浏览器扩展只导出 bilibili.com 的 cookies，存成<br>${esc(r.cookies_path)}</small>`;
+}
+$('dlCookies').value = localStorage.getItem('dlCookies') || '';
+$('dlCookies').onchange = () => { localStorage.setItem('dlCookies', $('dlCookies').value); pollJobs(); };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('dlGo').onclick = async () => {
+  const text = $('dlText').value.trim();
+  if (!text) return toast('先粘贴链接', true);
+  try {
+    const r = await api('/api/download', { text, cookies: $('dlCookies').value, all_parts: $('dlParts').checked });
+    toast(`已加入下载：${r.jobs.length} 个`);
+    $('dlText').value = '';
+    pollJobs();
+  } catch (e) { toast(e.message, true); }
+};
+$('dlText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('dlGo').click(); } });
+pollJobs();
+
+// ---- recording a browser tab's audio ----------------------------------------------------------------------------
+let rec = null;
+async function startRec() {
+  if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+    return toast('这里录不了：请在 Chrome 或 Edge 里打开 ' + location.origin, true);
+  }
+  // the volume meter's own audio context, made now while the click still counts (one made earlier, or resumed after
+  // Chrome's tab picker, can stay suspended: it then measures nothing)
+  const meterCtx = new AudioContext();
+  meterCtx.resume();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,                                  // Chrome only offers tab audio with a video share; it is not recorded
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+      preferCurrentTab: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'exclude',
+    });
+  } catch (e) { meterCtx.close(); console.info('[rec] picker:', e.name, e.message); return toast('没有开始录制（取消了选择）', true); }
+  const tracks = stream.getAudioTracks();
+  console.info('[rec] shared:', stream.getVideoTracks().map((t) => t.label), 'audio tracks:', tracks.map((t) => `${t.label} ${t.readyState}`));
+  if (!tracks.length) {
+    meterCtx.close();
+    stream.getTracks().forEach((t) => t.stop());
+    return toast('没有声音：选 B 站那个标签页，并勾上“同时分享标签页音频”', true);
+  }
+  const audio = new MediaStream(tracks);
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  const mr = new MediaRecorder(audio, mime ? { mimeType: mime, audioBitsPerSecond: 256000 } : {});
+  const chunks = [];
+  mr.ondataavailable = (e) => { if (e.data.size) { chunks.push(e.data); if (rec) rec.bytes += e.data.size; } };
+  const an = meterCtx.createAnalyser(); an.fftSize = 1024;
+  meterCtx.createMediaStreamSource(audio).connect(an);  // only measured, not played again
+  rec = { mr, stream, an, meterCtx, t0: performance.now(), peak: 0, mime: mr.mimeType || mime || 'audio/webm', bytes: 0 };
+  console.info('[rec] recorder:', rec.mime, 'meter context:', meterCtx.state);
+  mr.onstop = () => finishRec(chunks);
+  stream.getTracks().forEach((t) => t.addEventListener('ended', stopRec));   // Chrome's own "停止共享"
+  mr.start(1000);
+  $('recBtn').textContent = '■ 停止'; $('recBtn').classList.add('on');
+  const buf = new Float32Array(an.fftSize);
+  const tick = () => {
+    if (!rec || rec.an !== an) return;
+    an.getFloatTimeDomainData(buf);
+    let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v));
+    rec.peak = Math.max(rec.peak, p);
+    $('recMeter').firstElementChild.style.width = Math.min(100, p * 140) + '%';
+    const s = (performance.now() - rec.t0) / 1000;
+    $('recTime').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    requestAnimationFrame(tick);
+  };
+  tick();
+  toast('开始录制：去 B 站那页播放视频，播完回来点“停止”');
+}
+function stopRec() {
+  if (rec && rec.mr.state !== 'inactive') rec.mr.stop();
+}
+async function finishRec(chunks) {
+  const r = rec; rec = null;
+  r.stream.getTracks().forEach((t) => t.stop());
+  r.meterCtx.close();
+  const bytes = chunks.reduce((n, c) => n + c.size, 0);
+  console.info('[rec] stopped:', chunks.length, 'chunks,', bytes, 'bytes, meter peak', r.peak.toFixed(4));
+  $('recBtn').textContent = '● 录制'; $('recBtn').classList.remove('on');
+  $('recMeter').firstElementChild.style.width = '0'; $('recTime').textContent = '';
+  if (!bytes) return toast('什么都没录到（录音是空的）', true);
+  const blob = new Blob(chunks, { type: r.mime.split(';')[0] });
+  try {
+    const res = await fetch('/api/upload?name=' + encodeURIComponent($('recName').value.trim()), {
+      method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error);
+    console.info('[rec] saved:', j);
+    if (j.silent) toast(`已保存 ${j.file}，但听起来几乎是静音：是不是选错了标签页，或没勾“分享标签页音频”？`, true);
+    else toast('录音已保存：' + j.file);
+    $('recName').value = '';
+    await refresh();
+    openFile(j.file);
+  } catch (e) {
+    // the server is not there (or refused it): keep the recording anyway, as a download, instead of losing it
+    const name = `录音_${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}.${blob.type.includes('ogg') ? 'ogg' : 'webm'}`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('down').style.display = 'block';
+    toast(`传不到服务器（${e.message}）：录音已存到浏览器的“下载”文件夹（${name}），把它移到 raw 文件夹就行`, true);
+  }
+}
+$('recBtn').onclick = () => (rec ? stopRec() : startRec());
+
+// is the server still there? (the app that started it may have stopped it): a red bar at the top while it is not
+setInterval(async () => {
+  try { await fetch('/api/jobs', { cache: 'no-store' }); $('down').style.display = 'none'; }
+  catch { $('down').style.display = 'block'; }
+}, 4000);
+
+$('refresh').onclick = refresh;
+refresh().then(draw);
+</script>
+</body>
+</html>
